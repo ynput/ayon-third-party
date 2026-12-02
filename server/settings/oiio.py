@@ -7,56 +7,73 @@ from ayon_server.settings import (
 class CustomOIIOArgumentsModel(BaseSettingsModel):
     oiiotool: list[str] = SettingsField(
         default_factory=list,
-        title="*Tool 'oiiotool'"
+        title="oiiotool (required)"
     )
     maketx: list[str] = SettingsField(
         default_factory=list,
-        title="*Tool 'maketx'"
+        title="maketx (required)"
     )
     iv: list[str] = SettingsField(
         default_factory=list,
-        title="Tool 'iv'"
+        title="iv (optional)"
     )
     iinfo: list[str] = SettingsField(
         default_factory=list,
-        title="Tool 'iinfo'"
+        title="iinfo (optional)"
     )
     igrep: list[str] = SettingsField(
         default_factory=list,
-        title="Tool 'igrep'"
+        title="igrep (optional)"
     )
     idiff: list[str] = SettingsField(
         default_factory=list,
-        title="Tool 'idiff'"
+        title="idiff (optional)"
     )
     iconvert: list[str] = SettingsField(
         default_factory=list,
-        title="Tool 'iconvert'"
+        title="iconvert (optional)"
     )
 
 
 def _openimageio_windows_enum():
     return [
-        {"value": "download", "label": "AYON server (3.0.6)"},
-        {"value": "custom_root", "label": "Custom root"},
-        {"value": "custom_args", "label": "Custom arguments"},
+        {
+            "value": "download",
+            "label": "Download from AYON server (OpenImageIO 3.0.6)",
+        },
+        {"value": "custom_root", "label": "Custom folder"},
+        {"value": "custom_args", "label": "Custom command"},
     ]
 
 
 def _openimageio_linux_enum():
     return [
-        {"value": "download", "label": "AYON server (3.0.6)"},
-        {"value": "custom_root", "label": "Custom root"},
-        {"value": "custom_args", "label": "Custom arguments"},
+        {
+            "value": "download",
+            "label": "Download from AYON server (OpenImageIO 3.0.6)",
+        },
+        {"value": "custom_root", "label": "Custom folder"},
+        {"value": "custom_args", "label": "Custom command"},
     ]
 
 
 def _openimageio_macos_enum():
     return [
-        {"value": "homebrew", "label": "Homebrew"},
-        {"value": "custom_root", "label": "Custom root"},
-        {"value": "custom_args", "label": "Custom arguments"},
+        {"value": "homebrew", "label": "Homebrew (must already be installed)"},
+        {"value": "custom_root", "label": "Custom folder"},
+        {"value": "custom_args", "label": "Custom command"},
     ]
+
+
+CUSTOM_ROOT_DESCRIPTION = (
+    "Folder that contains the OpenImageIO executables (oiiotool, maketx...)."
+    " Environment variables can be used as {VARIABLE}."
+)
+CUSTOM_ARGS_DESCRIPTION = (
+    "Full command that starts each tool, one argument per row,"
+    " e.g. 'rez-env', 'openimageio', '--', 'oiiotool'."
+    " Use it when the tools have to be started through a wrapper."
+)
 
 
 class OIIOWindowsModel(BaseSettingsModel):
@@ -69,15 +86,14 @@ class OIIOWindowsModel(BaseSettingsModel):
     )
     custom_root: str = SettingsField(
         default_factory=str,
-        title="Custom root",
-        description="Root to directory where OIIO binaries can be found",
+        title="Custom folder",
+        placeholder="C:/tools/oiio/bin",
+        description=CUSTOM_ROOT_DESCRIPTION,
     )
     custom_args: CustomOIIOArgumentsModel = SettingsField(
         default_factory=CustomOIIOArgumentsModel,
-        title="Custom arguments",
-        description=(
-            "Custom arguments that will be used to launch OIIO tools"
-        ),
+        title="Custom command",
+        description=CUSTOM_ARGS_DESCRIPTION,
     )
 
 
@@ -91,15 +107,14 @@ class OIIOLinuxModel(BaseSettingsModel):
     )
     custom_root: str = SettingsField(
         default_factory=str,
-        title="Custom root",
-        description="Root to directory where OIIO binaries can be found",
+        title="Custom folder",
+        placeholder="/opt/oiio/bin",
+        description=CUSTOM_ROOT_DESCRIPTION,
     )
     custom_args: CustomOIIOArgumentsModel = SettingsField(
         default_factory=CustomOIIOArgumentsModel,
-        title="Custom arguments",
-        description=(
-            "Custom arguments that will be used to launch OIIO tools"
-        ),
+        title="Custom command",
+        description=CUSTOM_ARGS_DESCRIPTION,
     )
 
 
@@ -118,19 +133,24 @@ class OIIOMacOsModel(BaseSettingsModel):
     )
     custom_root: str = SettingsField(
         "",
-        title="Custom root",
-        description="Root to directory where OIIO binaries can be found",
+        title="Custom folder",
+        placeholder="/opt/oiio/bin",
+        description=CUSTOM_ROOT_DESCRIPTION,
     )
     custom_args: CustomOIIOArgumentsModel = SettingsField(
         default_factory=CustomOIIOArgumentsModel,
-        title="Custom arguments",
-        description=(
-            "Custom arguments that will be used to launch OIIO tools"
-        ),
+        title="Custom command",
+        description=CUSTOM_ARGS_DESCRIPTION,
     )
 
 
 class OIIOSettings(BaseSettingsModel):
+    """Sources are tried top to bottom; the first one that works is used.
+
+    If none works on a machine, AYON looks for OpenImageIO tools in
+    `AYON_OIIO_PATHS` and on `PATH`.
+    """
+
     windows: list[OIIOWindowsModel] = SettingsField(
         default_factory=list,
         title="Windows",
@@ -141,5 +161,5 @@ class OIIOSettings(BaseSettingsModel):
     )
     darwin: list[OIIOMacOsModel] = SettingsField(
         default_factory=list,
-        title="macOs",
+        title="macOS",
     )
