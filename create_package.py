@@ -49,9 +49,9 @@ FFMPEG_SOURCES = {
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-linux.tar.xz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1.5-linux-rocky8.tar.xz",
         "checksum": (
-            "ec85a3245bcda68379a356a3a8879af272f51297cb8ff9067dc82a0ae27b80d6"
+            "449c00c2660eb5005509d16e669372b3a327b8929db175a27b0d4da984607a94"
         ),
         "checksum_algorithm": "sha256",
     },
