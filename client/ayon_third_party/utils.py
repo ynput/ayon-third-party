@@ -438,10 +438,11 @@ def _fill_ffmpeg_tool_args(
             download_ffmpeg()
 
         path_parts = [get_downloaded_ffmpeg_root()]
+        tool_filename = tool_name
         if platform_name == "windows":
             path_parts.append("bin")
-            tool_name = f"{tool_name}.exe"
-        path_parts.append(tool_name)
+            tool_filename = f"{tool_name}.exe"
+        path_parts.append(tool_filename)
 
         args = [
             os.path.sep.join(path_parts)
@@ -506,9 +507,10 @@ def _fill_oiio_tool_args(
 
         path_parts = [get_downloaded_oiio_root()]
         path_parts.append("bin")
+        tool_filename = tool_name
         if platform_name == "windows":
-            tool_name = f"{tool_name}.exe"
-        path_parts.append(tool_name)
+            tool_filename = f"{tool_name}.exe"
+        path_parts.append(tool_filename)
 
         args = [
             os.path.sep.join(path_parts)
