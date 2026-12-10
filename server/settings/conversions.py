@@ -31,40 +31,29 @@ def _convert_tools_settings_1_5_0(
         if platform_name in tool_overrides:
             return
 
+    if use_downloaded is None:
+        use_downloaded = True
+
+    # Before 1.5.0 'use_downloaded' meant download only, custom roots and
+    #   custom args were ignored. Platform defaults (download, or homebrew
+    #   for OIIO on macOS) are the closest match.
+    if use_downloaded:
+        return
+
     if custom_args is None:
         custom_args = {}
 
     if custom_roots is None:
         custom_roots = {}
 
-    if use_downloaded is None:
-        use_downloaded = True
+    items_by_platform = {
+        platform_name: []
+        for platform_name in PLATFORM_NAMES
+    }
 
-    windows_items = []
-    linux_items = []
-    darwin_items = []
-    for pname in PLATFORM_NAMES:
-        if pname not in custom_roots:
-            continue
-
-        if pname == "windows":
-            _items = windows_items
-        elif pname == "linux":
-            _items = linux_items
-        elif pname == "darwin":
-            _items = darwin_items
-        else:
-            continue
-
-        for root in custom_roots[pname]:
-            if root:
-                _items.append({
-                    "receive_type": "custom_root",
-                    "custom_root": root,
-                })
-
-    # There is no platform specific information in custom args, so they are
-    #   added for each platform.
+    # Custom args were tried before custom roots. There is no platform
+    #   specific information in custom args, so they are added for each
+    #   platform.
     args_by_tool_name = {}
     max_args_length = 0
     for tool_name in tool_names:
@@ -77,40 +66,32 @@ def _convert_tools_settings_1_5_0(
         args_by_tool_name[tool_name] = filtered_args
         max_args_length = max(max_args_length, len(filtered_args))
 
-    for _ in range(max_args_length):
-        custom_args = {}
+    for idx in range(max_args_length):
+        item_args = {}
         for tool_name in tool_names:
             tool_args = args_by_tool_name[tool_name]
             args = []
-            if tool_args:
-                args = tool_args.pop(0)
-            custom_args[tool_name] = args
+            if idx < len(tool_args):
+                args = tool_args[idx]
+            item_args[tool_name] = args
 
-        windows_items.append({
-            "receive_type": "custom_args",
-            "custom_args": deepcopy(custom_args),
-        })
-        linux_items.append({
-            "receive_type": "custom_args",
-            "custom_args": deepcopy(custom_args),
-        })
-        darwin_items.append({
-            "receive_type": "custom_args",
-            "custom_args": deepcopy(custom_args),
-        })
+        for items in items_by_platform.values():
+            items.append({
+                "receive_type": "custom_args",
+                "custom_args": deepcopy(item_args),
+            })
 
-    if use_downloaded:
-        windows_items.append({"receive_type": "download"})
-        linux_items.append({"receive_type": "download"})
-        darwin_items.append({"receive_type": "download"})
+    for platform_name, items in items_by_platform.items():
+        for root in custom_roots.get(platform_name) or []:
+            if root:
+                items.append({
+                    "receive_type": "custom_root",
+                    "custom_root": root,
+                })
 
-    for pname, items in (
-        ("windows", windows_items),
-        ("linux", linux_items),
-        ("darwin", darwin_items),
-    ):
-        if items:
-            tool_overrides[pname] = items
+    # Download was disabled, so every platform is overridden, even with an
+    #   empty list, to keep download off.
+    tool_overrides.update(items_by_platform)
 
 
 def _convert_settings_1_5_0(overrides):
