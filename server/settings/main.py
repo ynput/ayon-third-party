@@ -13,10 +13,12 @@ class ThirdPartySettings(BaseSettingsModel):
     ffmpeg: FFmpegSettings = SettingsField(
         default_factory=FFmpegSettings,
         title="FFmpeg",
+        scope=["studio"],
     )
     oiio: OIIOSettings = SettingsField(
         default_factory=OIIOSettings,
         title="OpenImageIO",
+        scope=["studio"],
     )
 
 
