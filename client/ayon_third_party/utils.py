@@ -295,24 +295,30 @@ def _check_args_returncode(args: list[str]) -> bool:
                 | getattr(subprocess, "CREATE_NO_WINDOW", 0)
             )
 
-        if hasattr(subprocess, "DEVNULL"):
+        with tempfile.TemporaryFile() as stderr_file:
             proc = subprocess.Popen(
                 args,
                 stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stderr=stderr_file,
                 **kwargs
             )
             proc.wait()
-        else:
-            with open(os.devnull, "w") as devnull:
-                proc = subprocess.Popen(
-                    args, stdout=devnull, stderr=devnull, **kwargs
-                )
-                proc.wait()
+            stderr_file.seek(0)
+            stderr = stderr_file.read()
 
-    except Exception:
+    except Exception as exc:
+        log.warning(f"Failed to run {args}: {exc}")
         return False
-    return proc.returncode == 0
+
+    if proc.returncode == 0:
+        return True
+
+    output = stderr.decode(errors="replace")
+    output_tail = "\n".join(output.strip().splitlines()[-5:])
+    log.warning(
+        f"{args} failed with return code {proc.returncode}:\n{output_tail}"
+    )
+    return False
 
 
 def validate_ffmpeg_args(args: list[str]) -> bool:
