@@ -23,7 +23,7 @@ def _openimageio_windows_enum():
     return [
         {
             "value": "download",
-            "label": "Download from AYON server (OpenImageIO 3.0.6)",
+            "label": "Download from AYON server (OpenImageIO 3.2.3.0)",
         },
         {"value": "custom_root", "label": "Custom folder"},
         {"value": "custom_args", "label": "Custom command"},
@@ -34,7 +34,7 @@ def _openimageio_linux_enum():
     return [
         {
             "value": "download",
-            "label": "Download from AYON server (OpenImageIO 3.0.6)",
+            "label": "Download from AYON server (OpenImageIO 3.2.3.0)",
         },
         {"value": "custom_root", "label": "Custom folder"},
         {"value": "custom_args", "label": "Custom command"},
@@ -43,6 +43,10 @@ def _openimageio_linux_enum():
 
 def _openimageio_macos_enum():
     return [
+        {
+            "value": "download",
+            "label": "Download from AYON server (OpenImageIO 3.2.3.0)",
+        },
         {"value": "homebrew", "label": "Homebrew (must already be installed)"},
         {"value": "custom_root", "label": "Custom folder"},
         {"value": "custom_args", "label": "Custom command"},
@@ -107,7 +111,7 @@ class OIIOMacOsModel(BaseSettingsModel):
     receive_type: str = SettingsField(
         title="Source",
         enum_resolver=_openimageio_macos_enum,
-        default="homebrew",
+        default="download",
         conditionalEnum=True,
         description=(
             "Source of openimageio for artist machines."
