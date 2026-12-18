@@ -19,7 +19,7 @@ def _ffmpeg_windows_enum():
     return [
         {
             "value": "download",
-            "label": "Download from AYON server (FFmpeg 7.1)",
+            "label": "Download from AYON server (FFmpeg 9.1)",
         },
         {"value": "winget", "label": "Install with WinGet (FFmpeg 7.1)"},
         {"value": "custom_root", "label": "Custom folder"},
@@ -31,7 +31,7 @@ def _ffmpeg_linux_enum():
     return [
         {
             "value": "download",
-            "label": "Download from AYON server (FFmpeg 7.1)",
+            "label": "Download from AYON server (FFmpeg 9.1)",
         },
         {"value": "custom_root", "label": "Custom folder"},
         {"value": "custom_args", "label": "Custom command"},
@@ -42,7 +42,7 @@ def _ffmpeg_macos_enum():
     return [
         {
             "value": "download",
-            "label": "Download from AYON server (FFmpeg 7.1)",
+            "label": "Download from AYON server (FFmpeg 9.1)",
         },
         {"value": "homebrew", "label": "Homebrew (must already be installed)"},
         {"value": "custom_root", "label": "Custom folder"},
