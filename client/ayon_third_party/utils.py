@@ -168,11 +168,7 @@ class _OIIOArgs:
     tools = {
         "oiiotool": NOT_SET,
         "maketx": NOT_SET,
-        "iv": NOT_SET,
-        "iinfo": NOT_SET,
-        "igrep": NOT_SET,
         "idiff": NOT_SET,
-        "iconvert": NOT_SET,
     }
 
 
@@ -1249,7 +1245,7 @@ def get_oiio_arguments(
     """Get arguments to run one of OpenImageIO tools.
 
     Possible OIIO tools:
-        oiiotool, maketx, iv, iinfo, igrep, idiff, iconvert
+        oiiotool, maketx, idiff
 
     Args:
         tool_name (OIIOToolName): Name of OIIO tool.

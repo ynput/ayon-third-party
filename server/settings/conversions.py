@@ -104,7 +104,7 @@ def _convert_settings_1_5_0(overrides):
     )
     _convert_tools_settings_1_5_0(
         overrides.get("oiio"),
-        ["oiiotool", "maketx", "iv", "iinfo", "igrep", "idiff", "iconvert"]
+        ["oiiotool", "maketx", "idiff"],
     )
 
 
