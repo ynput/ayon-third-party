@@ -53,7 +53,7 @@ DEFAULT_SETTINGS = {
         ],
         "darwin": [
             {
-                "receive_type": "homebrew",
+                "receive_type": "download",
             },
         ],
     },

@@ -35,8 +35,8 @@ def _convert_tools_settings_1_5_0(
         use_downloaded = True
 
     # Before 1.5.0 'use_downloaded' meant download only, custom roots and
-    #   custom args were ignored. Platform defaults (download, or homebrew
-    #   for OIIO on macOS) are the closest match.
+    #   custom args were ignored. Platform defaults (download) are the
+    #   closest match.
     if use_downloaded:
         return
 
