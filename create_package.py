@@ -43,23 +43,23 @@ import package
 DISTRIBUTE_SOURCE_URL: str = "https://distribute.ynput.io/thirdparty"
 FFMPEG_SOURCES = {
     "windows": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-windows.tar.xz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-9.1-windows_x86_64.tar.xz",
         "checksum": (
-            "3d2b824136748319cc11d6d2cd99e932338ed50d851818e7b4069cd92e19992d"
+            "c28f02829943376ddc8c99d0f57588f7dbb00694d5cc778263cc82de62f2f269"
         ),
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-linux.tar.xz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-9.1-linux_glibc2.28_x86_64.tar.xz",
         "checksum": (
-            "ec85a3245bcda68379a356a3a8879af272f51297cb8ff9067dc82a0ae27b80d6"
+            "82d2bc9b894afa8dfc6140ac94aa82443b50c988d2554b8f352b0efc2a68187c"
         ),
         "checksum_algorithm": "sha256",
     },
     "darwin": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-macos-arm.tar.xz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-9.1-macos_arm64.tar.xz",
         "checksum": (
-            "e55e82b6908d64b57d216edabeff1255a05b1c59516b538f49d071cbdc8e56e1"
+            "70af2d42682de9d247ed1f9b6506a6d36a3da9838a358ae2a3abd3d72f236897"
         ),
         "checksum_algorithm": "sha256",
     }
