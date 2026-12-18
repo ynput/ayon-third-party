@@ -35,6 +35,7 @@ import zipfile
 import subprocess
 import hashlib
 import urllib.request
+from pathlib import Path
 from typing import Optional, Iterable, Pattern, Union, List, Tuple
 
 import package
@@ -42,51 +43,58 @@ import package
 DISTRIBUTE_SOURCE_URL: str = "https://distribute.ynput.io/thirdparty"
 FFMPEG_SOURCES = {
     "windows": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-windows.tar.xz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-9.1-windows_x86_64.tar.xz",
         "checksum": (
-            "3d2b824136748319cc11d6d2cd99e932338ed50d851818e7b4069cd92e19992d"
+            "c28f02829943376ddc8c99d0f57588f7dbb00694d5cc778263cc82de62f2f269"
         ),
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-linux.tar.xz",
+        "url": (
+            f"{DISTRIBUTE_SOURCE_URL}/"
+            "ffmpeg-9.1-linux_glibc2.28_x86_64.tar.xz"
+        ),
         "checksum": (
-            "ec85a3245bcda68379a356a3a8879af272f51297cb8ff9067dc82a0ae27b80d6"
+            "82d2bc9b894afa8dfc6140ac94aa82443b50c988d2554b8f352b0efc2a68187c"
         ),
         "checksum_algorithm": "sha256",
     },
     "darwin": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-7.1-macos-intel.tar.xz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-9.1-macos_arm64.tar.xz",
         "checksum": (
-            "4ed7a974a77ff2766f1e4e6abf08de351c9ce41b594def5c8ba4da315c5ce655"
+            "70af2d42682de9d247ed1f9b6506a6d36a3da9838a358ae2a3abd3d72f236897"
         ),
         "checksum_algorithm": "sha256",
     }
 }
 OIIO_SOURCES = {
     "windows": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.0.6.1-windows.zip",
+        "url": (
+            f"{DISTRIBUTE_SOURCE_URL}/"
+            "openimageio-v3.2.3.0-windows_x86_64.zip"
+        ),
         "checksum": (
-            "83e412e917f2f778df7a1accd5e49120b8d2e0f43238e5348ab37b9e29ac7d9b"
+            "87594bf8654d493c0b9b1f35211ae2faad0820688db7cbc36af0503c5ea9630b"
         ),
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.0.6.1-rocky8.tar.gz",
+        "url": (
+            f"{DISTRIBUTE_SOURCE_URL}/"
+            "openimageio-v3.2.3.0-linux_glibc2.28_x86_64.tar.gz"
+        ),
         "checksum": (
-            "bc8b24c5d072eb59711590b81ae22de033e59fcd82b09196bbfcb29086e742e9"
+            "a0c1cc0149e2be9857663d909ca63fe5eacd45562fa748a6c85db494b297823c"
         ),
         "checksum_algorithm": "sha256",
     },
     "darwin": {
-        "url": (
-            f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.0.6.1-macos_x86_64.tgz"
-        ),
+        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.2.3.0-macos_arm64.tgz",
         "checksum": (
-            "cf588fadebfb1771b9c101b4352af3236309b5c8457f2c59c7fc116cb77cfa11"
+            "0615c6a08c5e0f690650323d5fe8df26bfc5fc74c67a3cbf766c430969aeb963"
         ),
         "checksum_algorithm": "sha256",
-    }
+    },
 }
 
 FileMapping = Tuple[Union[str, io.BytesIO], str]
@@ -153,27 +161,29 @@ class ZipFileLongPaths(zipfile.ZipFile):
         return super()._extract_member(member, tpath, pwd)
 
 
-def update_pyproject_version(logger):
+def update_pyproject_version(log: logging.Logger) -> None:
+    """Update version in pyproject.toml if it exists."""
     pyproject_toml = os.path.join(CURRENT_ROOT, "pyproject.toml")
     if not os.path.exists(pyproject_toml):
-        logger.info("Did not find pyproject.toml in root directory. Skipping")
+        log.info("Did not find pyproject.toml in root directory. Skipping")
         return
 
     line_idx = None
     new_lines = []
-    with open(pyproject_toml, "r", encoding="utf-8") as stream:
-        for idx, line in enumerate(stream.readlines()):
-            if line_idx is None and line.startswith("version"):
-                line_idx = idx
-            new_lines.append(line)
+    for idx, line in enumerate(
+        Path(pyproject_toml).read_text(encoding="utf-8").splitlines()
+    ):
+        if line_idx is None and line.startswith("version"):
+            line = f'version = "{ADDON_VERSION}"'
+            line_idx = idx
+        new_lines.append(line)
 
     if line_idx is None:
-        logger.info("Failed to find version in pyproject.toml. Skipping.")
+        log.info("Failed to find version in pyproject.toml. Skipping.")
         return
 
-    new_lines[line_idx] = f"version = \"{ADDON_VERSION}\"\n"
-    with open(pyproject_toml, "w", encoding="utf-8") as stream:
-        stream.write("".join(new_lines))
+    new_lines.append("")
+    Path(pyproject_toml).write_text("\n".join(new_lines), encoding="utf-8")
 
 
 def calculate_file_checksum(filepath, hash_algorithm, chunk_size=10000):

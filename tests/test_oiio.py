@@ -148,8 +148,13 @@ def test_exr_to_jpg(oiiotool, work_dir, subdir, image):
     out_file = output_file(work_dir, name, subdir, image, "jpg")
     ref_file = reference_file(work_dir, name, subdir, image, "jpg")
 
-    # convert exr to sRGB JPEG, using oiio colorspace detection heuristics.
-    cmd = [oiiotool, in_file, "--ch", "0,1,2", "--autocc", "-o", out_file]
+    # convert linear exr to sRGB JPEG. Explicit conversion because
+    #   '--autocc' depends on colorspace detection which changed in OIIO 3.2.
+    cmd = [
+        oiiotool, in_file, "--ch", "0,1,2",
+        "--colorconvert", "lin_rec709", "srgb_rec709_scene",
+        "-o", out_file,
+    ]
     if "deep" in subdir:
         cmd.insert(1, "--flatten")
 
