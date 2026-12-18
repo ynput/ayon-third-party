@@ -796,7 +796,7 @@ def _fill_oiio_tool_args(
                 log.warning(f"Failed to format custom root '{custom_root}'")
                 continue
 
-            tool_path = tool_name
+            tool_path = tool_filename
             if custom_root:
                 tool_path = os.path.join(custom_root, tool_path)
             args = [tool_path]
@@ -961,7 +961,7 @@ def is_oiio_download_needed(
                 log.warning(f"Failed to format custom root '{custom_root}'")
                 continue
 
-            tool_path = tool_name
+            tool_path = tool_filename
             if custom_root:
                 tool_path = os.path.join(custom_root, tool_path)
             args = [tool_path]
