@@ -50,7 +50,10 @@ FFMPEG_SOURCES = {
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/ffmpeg-9.1-linux_glibc2.28_x86_64.tar.xz",
+        "url": (
+            f"{DISTRIBUTE_SOURCE_URL}/"
+            "ffmpeg-9.1-linux_glibc2.28_x86_64.tar.xz"
+        ),
         "checksum": (
             "82d2bc9b894afa8dfc6140ac94aa82443b50c988d2554b8f352b0efc2a68187c"
         ),
