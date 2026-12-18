@@ -46,6 +46,10 @@ class InstallItem:
         return self._error is not None
 
     @property
+    def success(self) -> bool:
+        return self._tracker.get_finished() and self._tracker.get_success()
+
+    @property
     def error(self) -> ErrorInfo | None:
         return self._error
 
@@ -104,18 +108,16 @@ class InstallItem:
 
 class DownloadController:
     def __init__(self, ffmpeg: bool, oiio: bool):
-        ffmpeg_tracker = InstallTracker("FFmpeg")
-        if not ffmpeg:
-            ffmpeg_tracker.set_finished()
-
-        oiio_tracker = InstallTracker("OpenImageIO")
-        if not oiio:
-            oiio_tracker.set_finished()
-
-        items = [
-            InstallItem(ffmpeg_tracker, install_ffmpeg),
-            InstallItem(oiio_tracker, install_oiio),
-        ]
+        # Show only tools that are installed
+        items = []
+        if ffmpeg:
+            items.append(
+                InstallItem(InstallTracker("FFmpeg"), install_ffmpeg)
+            )
+        if oiio:
+            items.append(
+                InstallItem(InstallTracker("OpenImageIO"), install_oiio)
+            )
 
         self._items = items
         self._items_by_id = {
@@ -145,7 +147,9 @@ class DownloadController:
     @property
     def install_failed(self):
         for item in self.install_items:
-            if item.failed:
+            # Install can fail without exception, e.g. when no source
+            #   provided valid tool
+            if item.failed or not item.success:
                 return True
         return False
 
