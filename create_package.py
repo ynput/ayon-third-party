@@ -66,14 +66,20 @@ FFMPEG_SOURCES = {
 }
 OIIO_SOURCES = {
     "windows": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.2.3.0-windows_x86_64.zip",
+        "url": (
+            f"{DISTRIBUTE_SOURCE_URL}/"
+            "openimageio-v3.2.3.0-windows_x86_64.zip"
+        ),
         "checksum": (
             "87594bf8654d493c0b9b1f35211ae2faad0820688db7cbc36af0503c5ea9630b"
         ),
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.2.3.0-linux_glibc2.28_x86_64.tar.gz",
+        "url": (
+            f"{DISTRIBUTE_SOURCE_URL}/"
+            "openimageio-v3.2.3.0-linux_glibc2.28_x86_64.tar.gz"
+        ),
         "checksum": (
             "a0c1cc0149e2be9857663d909ca63fe5eacd45562fa748a6c85db494b297823c"
         ),
