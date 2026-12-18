@@ -579,6 +579,22 @@ def _read_progress_file(progress_path: str):
         return {}
 
 
+def _is_download_done(root: str | None) -> bool:
+    """Check if download into the root was finished.
+
+    Args:
+        root (str | None): Root where the tool is downloaded.
+
+    Returns:
+        bool: True if download and extraction finished.
+
+    """
+    if not root:
+        return False
+    progress_path = os.path.join(root, DIST_PROGRESS_FILENAME)
+    return _read_progress_file(progress_path).get("state") == "done"
+
+
 def _find_file_info(
     name: str, files_info: list[ToolDownloadInfo]
 ) -> ToolDownloadInfo | None:
@@ -668,6 +684,7 @@ def _fill_ffmpeg_tool_args(
         tracker = InstallTracker("FFmpeg")
 
     tracker.set_started()
+    download_error = None
     ffmpeg_settings = addon_settings["ffmpeg"]
     for item in ffmpeg_settings[PLATFORM_NAME]:
         tracker.set_transfer_progress(None)
@@ -681,10 +698,20 @@ def _fill_ffmpeg_tool_args(
             return custom_args
 
         if receive_type == "download":
-            if is_ffmpeg_download_needed(addon_settings):
+            # Don't use 'is_ffmpeg_download_needed' which might be resolved
+            #   by previous source for other tool
+            if not _is_download_done(_get_downloaded_ffmpeg_root()):
                 progress = TransferProgress()
                 tracker.set_transfer_progress(progress)
-                _download_ffmpeg(progress)
+                try:
+                    _download_ffmpeg(progress)
+                except Exception as exc:
+                    log.warning(
+                        "Failed to download FFmpeg, trying next source.",
+                        exc_info=True,
+                    )
+                    download_error = exc
+                    continue
 
             path_parts = [_get_downloaded_ffmpeg_root()]
             if PLATFORM_NAME == "windows":
@@ -740,6 +767,10 @@ def _fill_ffmpeg_tool_args(
                     _FFmpegArgs.tools[tool_name] = args
                     return args
 
+    if download_error is not None:
+        # Re-raise so caller knows why the download failed
+        raise download_error
+
     tracker.set_finished(success=False)
     final_args = None
     _FFmpegArgs.tools[tool_name] = final_args
@@ -775,6 +806,7 @@ def _fill_oiio_tool_args(
 
     tracker.set_started()
 
+    download_error = None
     oiio_settings = addon_settings["oiio"]
     for item in oiio_settings[PLATFORM_NAME]:
         tracker.set_transfer_progress(None)
@@ -808,10 +840,20 @@ def _fill_oiio_tool_args(
             return args
 
         if receive_type == "download":
-            if is_oiio_download_needed(addon_settings):
+            # Don't use 'is_oiio_download_needed' which might be resolved
+            #   by previous source for other tool
+            if not _is_download_done(_get_downloaded_oiio_root()):
                 progress = TransferProgress()
                 tracker.set_transfer_progress(progress)
-                _download_oiio(progress)
+                try:
+                    _download_oiio(progress)
+                except Exception as exc:
+                    log.warning(
+                        "Failed to download OpenImageIO, trying next source.",
+                        exc_info=True,
+                    )
+                    download_error = exc
+                    continue
 
             args = [
                 os.path.join(
@@ -834,6 +876,10 @@ def _fill_oiio_tool_args(
                     tracker.set_finished()
                     _OIIOArgs.tools[tool_name] = args
                     return args
+
+    if download_error is not None:
+        # Re-raise so caller knows why the download failed
+        raise download_error
 
     tracker.set_finished(success=False)
     final_args = None
@@ -890,14 +936,9 @@ def is_ffmpeg_download_needed(
 
         if receive_type == "download":
             # Check what is required by server
-            ffmpeg_root = _get_downloaded_ffmpeg_root()
-            progress_info = {}
-            if ffmpeg_root:
-                progress_path = os.path.join(
-                    ffmpeg_root, DIST_PROGRESS_FILENAME
-                )
-                progress_info = _read_progress_file(progress_path)
-            download_needed = progress_info.get("state") != "done"
+            download_needed = not _is_download_done(
+                _get_downloaded_ffmpeg_root()
+            )
             break
 
         if receive_type == "homebrew":
@@ -973,14 +1014,9 @@ def is_oiio_download_needed(
 
         if receive_type == "download":
             # Check what is required by server
-            ffmpeg_root = _get_downloaded_oiio_root()
-            progress_info = {}
-            if ffmpeg_root:
-                progress_path = os.path.join(
-                    ffmpeg_root, DIST_PROGRESS_FILENAME
-                )
-                progress_info = _read_progress_file(progress_path)
-            download_needed = progress_info.get("state") != "done"
+            download_needed = not _is_download_done(
+                _get_downloaded_oiio_root()
+            )
             break
 
         if receive_type == "homebrew":
