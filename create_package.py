@@ -66,16 +66,23 @@ FFMPEG_SOURCES = {
 }
 OIIO_SOURCES = {
     "windows": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.0.6.1-windows.zip",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.2.3.0-windows_x86_64.zip",
         "checksum": (
-            "83e412e917f2f778df7a1accd5e49120b8d2e0f43238e5348ab37b9e29ac7d9b"
+            "87594bf8654d493c0b9b1f35211ae2faad0820688db7cbc36af0503c5ea9630b"
         ),
         "checksum_algorithm": "sha256",
     },
     "linux": {
-        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.0.6.1-rocky8.tar.gz",
+        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.2.3.0-linux_glibc2.28_x86_64.tar.gz",
         "checksum": (
-            "bc8b24c5d072eb59711590b81ae22de033e59fcd82b09196bbfcb29086e742e9"
+            "a0c1cc0149e2be9857663d909ca63fe5eacd45562fa748a6c85db494b297823c"
+        ),
+        "checksum_algorithm": "sha256",
+    },
+    "darwin": {
+        "url": f"{DISTRIBUTE_SOURCE_URL}/openimageio-v3.2.3.0-macos_arm64.tgz",
+        "checksum": (
+            "0615c6a08c5e0f690650323d5fe8df26bfc5fc74c67a3cbf766c430969aeb963"
         ),
         "checksum_algorithm": "sha256",
     },
