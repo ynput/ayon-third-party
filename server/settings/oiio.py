@@ -13,25 +13,9 @@ class CustomOIIOArgumentsModel(BaseSettingsModel):
         default_factory=list,
         title="maketx (required)"
     )
-    iv: list[str] = SettingsField(
-        default_factory=list,
-        title="iv (optional)"
-    )
-    iinfo: list[str] = SettingsField(
-        default_factory=list,
-        title="iinfo (optional)"
-    )
-    igrep: list[str] = SettingsField(
-        default_factory=list,
-        title="igrep (optional)"
-    )
     idiff: list[str] = SettingsField(
         default_factory=list,
         title="idiff (optional)"
-    )
-    iconvert: list[str] = SettingsField(
-        default_factory=list,
-        title="iconvert (optional)"
     )
 
 
