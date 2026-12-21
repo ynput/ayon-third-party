@@ -21,7 +21,7 @@ def _ffmpeg_windows_enum():
             "value": "download",
             "label": "Download from AYON server (FFmpeg 9.1)",
         },
-        {"value": "winget", "label": "Install with WinGet (FFmpeg 7.1)"},
+        {"value": "winget", "label": "Install with WinGet (FFmpeg 9.1)"},
         {"value": "custom_root", "label": "Custom folder"},
         {"value": "custom_args", "label": "Custom command"},
     ]
