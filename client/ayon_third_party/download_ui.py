@@ -374,10 +374,22 @@ class DownloadWindow(QtWidgets.QWidget):
             main_layout.addWidget(item_widget, 0)
         main_layout.addStretch(1)
 
+        # Window closes automatically on success, button is shown on failure
+        close_btn = QtWidgets.QPushButton("Close", self)
+        close_btn.setVisible(False)
+        btns_layout = QtWidgets.QHBoxLayout()
+        btns_layout.setContentsMargins(0, 0, 0, 0)
+        btns_layout.addStretch(1)
+        btns_layout.addWidget(close_btn, 0)
+        main_layout.addLayout(btns_layout, 0)
+
+        close_btn.clicked.connect(self.close)
+
         timer = QtCore.QTimer()
         timer.setInterval(10)
         timer.timeout.connect(self._on_timer)
 
+        self._close_btn = close_btn
         self._timer = timer
         self._controller = controller
         self._item_widgets = item_widgets
@@ -402,7 +414,9 @@ class DownloadWindow(QtWidgets.QWidget):
     def _on_timer(self):
         if self._controller.install_finished:
             self._timer.stop()
-            if not self._controller.install_failed:
+            if self._controller.install_failed:
+                self._close_btn.setVisible(True)
+            else:
                 self.finished.emit()
             return
 
