@@ -1,9 +1,7 @@
 from typing import Literal, TypedDict
 
 
-OIIOToolName = Literal[
-    "oiiotool", "maketx", "iv", "iinfo", "igrep", "idiff", "iconvert"
-]
+OIIOToolName = Literal["oiiotool", "maketx", "idiff"]
 FFmpegToolname = Literal["ffmpeg", "ffprobe"]
 
 
