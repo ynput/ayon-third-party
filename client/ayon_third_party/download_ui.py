@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import time
 import uuid
 import threading
 import traceback
@@ -8,7 +9,7 @@ from functools import partial
 from typing import Callable
 from dataclasses import dataclass
 
-from qtpy import QtWidgets, QtCore
+from qtpy import QtWidgets, QtCore, QtGui
 
 from ayon_core import style
 
@@ -50,6 +51,10 @@ class InstallItem:
         return self._tracker.get_finished() and self._tracker.get_success()
 
     @property
+    def install_finished(self) -> bool:
+        return self._tracker.get_finished()
+
+    @property
     def error(self) -> ErrorInfo | None:
         return self._error
 
@@ -74,7 +79,7 @@ class InstallItem:
         except PermissionError:
             traceback.print_exc()
             self._error = ErrorInfo(
-                "FAILED: Missing permissions",
+                "Failed: Missing permissions",
                 "Failed to download or extract files because"
                 " of missing permissions on disk."
                 "\n\nPlease contact your administrator.",
@@ -85,7 +90,7 @@ class InstallItem:
             # Print exception to console
             print(tb)
             self._error = ErrorInfo(
-                "FAILED: Unknown error",
+                "Failed: Unknown error",
                 "An unknown error occurred while downloading or extracting."
                 "\n\nPlease contact your administrator.\n\n"
                 f"{tb}"
@@ -178,60 +183,172 @@ class DownloadController:
         self._install_finished = True
 
 
-class ProgressBarAYFFOIIO(QtWidgets.QProgressBar):
+# Colors and sizes of 'AYProgressBar' from 'ayon_core.ui' (ayon-core 1.9.8+).
+#   It can't be imported because the addon supports older ayon-core.
+TRACK_COLOR = "#424a57"
+PROGRESS_COLOR = "#8fceff"
+SUCCESS_COLOR = "#23e0a9"
+FAILED_COLOR = "#ffb4ab"
+DIM_TEXT_COLOR = "#9aa0a7"
+BAR_HEIGHT = 6
+VALUE_SPACING = 6
+# Milliseconds for the indeterminate chunk to cross the whole bar
+SWEEP_DURATION_MS = 1200
+SWEEP_RATIO = 0.3
+
+
+class InstallProgressBar(QtWidgets.QWidget):
+    """Thin progress bar drawn like 'AYProgressBar' in ayon-core.
+
+    Percentage is drawn right of the track. Negative value shows
+    indeterminate sweep, which moves with each repaint.
+
+    """
+    def __init__(self, parent: QtWidgets.QWidget):
+        super().__init__(parent)
+        self.setSizePolicy(
+            QtWidgets.QSizePolicy.Expanding,
+            QtWidgets.QSizePolicy.Fixed,
+        )
+        self._value = 0
+        self._color = PROGRESS_COLOR
+        self._show_value = False
+
+    def set_progress(
+        self, value: int, color: str, show_value: bool = False
+    ):
+        self._value = value
+        self._color = color
+        self._show_value = show_value
+        self.update()
+
+    def _value_width(self) -> int:
+        return max(40, self.fontMetrics().horizontalAdvance("100%"))
+
+    def sizeHint(self) -> QtCore.QSize:
+        return QtCore.QSize(
+            200 + self._value_width() + VALUE_SPACING,
+            max(BAR_HEIGHT, self.fontMetrics().height()),
+        )
+
+    def paintEvent(self, event):
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing, True)
+        painter.setPen(QtCore.Qt.NoPen)
+
+        # Space for percentage is reserved also when it is not shown,
+        #   so the track does not change width
+        value_width = self._value_width()
+        width = self.width() - value_width - VALUE_SPACING
+        radius = BAR_HEIGHT / 2.0
+        top = (self.height() - BAR_HEIGHT) / 2.0
+        track = QtCore.QRectF(0, top, width, BAR_HEIGHT)
+        painter.setBrush(QtGui.QColor(TRACK_COLOR))
+        painter.drawRoundedRect(track, radius, radius)
+
+        painter.setBrush(QtGui.QColor(self._color))
+        if self._value < 0:
+            sweep = (
+                time.monotonic() * 1000 % SWEEP_DURATION_MS
+            ) / SWEEP_DURATION_MS
+            chunk_width = width * SWEEP_RATIO
+            pos_x = -chunk_width + sweep * (width + chunk_width)
+            painter.setClipRect(track)
+            painter.drawRoundedRect(
+                QtCore.QRectF(pos_x, top, chunk_width, BAR_HEIGHT),
+                radius,
+                radius,
+            )
+            painter.setClipping(False)
+
+        elif self._value > 0:
+            chunk_width = width * min(self._value, 100) / 100
+            painter.drawRoundedRect(
+                QtCore.QRectF(0, top, chunk_width, BAR_HEIGHT),
+                radius,
+                radius,
+            )
+
+        if self._show_value:
+            painter.setPen(QtGui.QColor(DIM_TEXT_COLOR))
+            painter.drawText(
+                QtCore.QRectF(
+                    self.width() - value_width, 0,
+                    value_width, self.height()
+                ),
+                QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter,
+                f"{self._value}%",
+            )
+        painter.end()
+
+
+class InstallItemWidget(QtWidgets.QWidget):
+    """Tool title with install status and progress bar under them."""
     def __init__(
         self, install_item: InstallItem, parent: QtWidgets.QWidget
     ):
         super().__init__(parent)
-        self.setRange(0, 100)
-        self._install_item = install_item
-        self._text = "Starting..."
 
-    def text(self):
-        if self._text is not None:
-            return self._text
-        return super().text()
+        title_label = QtWidgets.QLabel(install_item.title, self)
+        status_label = QtWidgets.QLabel(self)
+        status_label.setAlignment(
+            QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter
+        )
+        progress_bar = InstallProgressBar(self)
+
+        layout = QtWidgets.QGridLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setVerticalSpacing(4)
+        layout.addWidget(title_label, 0, 0)
+        layout.addWidget(status_label, 0, 1)
+        layout.addWidget(progress_bar, 1, 0, 1, 2)
+        layout.setColumnStretch(1, 1)
+
+        self._install_item = install_item
+        self._status_label = status_label
+        self._progress_bar = progress_bar
+        self._status = None
 
     def update_progress(self):
-        text, tooltip = self._get_text_tooltip()
-        self.setToolTip(tooltip)
-        self._text = text
-        self.repaint()
+        item = self._install_item
+        if item.failed:
+            error = item.error
+            self._set_status(error.message, FAILED_COLOR, error.detail)
+            self._progress_bar.set_progress(100, FAILED_COLOR)
 
-    def _get_text_tooltip(self) -> tuple[str | None, str]:
-        if self._install_item.failed:
-            error = self._install_item.error
-            progress_label = error.message
-            tooltip = ""
-            if error.detail:
-                tooltip = error.detail
-            return progress_label, tooltip
+        elif item.success:
+            self._set_status("Installed", SUCCESS_COLOR)
+            self._progress_bar.set_progress(100, SUCCESS_COLOR)
 
-        progress = self._install_item.progress
-        if progress == -1:
-            value = 0
-            if self._install_item.finished:
-                value = 100
-            self.setMaximum(value)
-            self.setValue(value)
-            return self._install_item.label, ""
-        self.setMaximum(100)
-        self.setValue(progress)
-        return None, ""
+        elif item.install_finished:
+            self._set_status(
+                "Failed: No working source",
+                FAILED_COLOR,
+                "None of the sources in the addon settings provided"
+                " a working tool.\n\nPlease contact your administrator.",
+            )
+            self._progress_bar.set_progress(100, FAILED_COLOR)
 
-        # TODO replace with 'progress.is_running' once is fixed
-        progress_is_running = not (
-            not progress.started
-            or progress.transfer_done
-            or progress.failed
-        )
-        if progress_is_running:
-            transfer_progress = progress.transfer_progress
-            if transfer_progress is None:
-                return "Downloading...", ""
-            self.setValue(int(transfer_progress))
-            return None, ""
-        return "Extracting...", ""
+        else:
+            self._set_status(item.label, DIM_TEXT_COLOR)
+            progress = item.progress
+            if progress >= 0:
+                self._progress_bar.set_progress(
+                    progress, PROGRESS_COLOR, show_value=True
+                )
+            elif item.label == "Starting...":
+                self._progress_bar.set_progress(0, PROGRESS_COLOR)
+            else:
+                self._progress_bar.set_progress(-1, PROGRESS_COLOR)
+
+    def _set_status(self, text: str, color: str, tooltip: str = ""):
+        status = (text, color, tooltip)
+        if status == self._status:
+            return
+        self._status = status
+        self._status_label.setText(text)
+        self._status_label.setStyleSheet(f"color: {color};")
+        self._status_label.setToolTip(tooltip)
 
 
 class DownloadWindow(QtWidgets.QWidget):
@@ -246,27 +363,16 @@ class DownloadWindow(QtWidgets.QWidget):
 
         self.setWindowTitle("Installing 3rd party dependencies")
 
-        content_widget = QtWidgets.QWidget(self)
-
-        content_layout = QtWidgets.QGridLayout(content_widget)
-        content_layout.setContentsMargins(0, 0, 0, 0)
-
-        progress_widgets = []
-        row = 0
-        for item in controller.install_items:
-            title_widget = QtWidgets.QLabel(item.title, content_widget)
-            progress_widget = ProgressBarAYFFOIIO(item, content_widget)
-            progress_widgets.append(progress_widget)
-            content_layout.addWidget(title_widget, row, 0)
-            content_layout.addWidget(progress_widget, row, 1)
-            row += 1
-
-        content_layout.setColumnStretch(0, 0)
-        content_layout.setColumnStretch(1, 1)
-        content_layout.setRowStretch(row, 1)
-
         main_layout = QtWidgets.QVBoxLayout(self)
-        main_layout.addWidget(content_widget, 1)
+        main_layout.setContentsMargins(16, 16, 16, 16)
+        main_layout.setSpacing(16)
+
+        item_widgets = []
+        for item in controller.install_items:
+            item_widget = InstallItemWidget(item, self)
+            item_widgets.append(item_widget)
+            main_layout.addWidget(item_widget, 0)
+        main_layout.addStretch(1)
 
         timer = QtCore.QTimer()
         timer.setInterval(10)
@@ -274,7 +380,7 @@ class DownloadWindow(QtWidgets.QWidget):
 
         self._timer = timer
         self._controller = controller
-        self._progress_widgets = progress_widgets
+        self._item_widgets = item_widgets
         self._first_show = True
         self._start_on_show = False
 
@@ -283,14 +389,14 @@ class DownloadWindow(QtWidgets.QWidget):
         if self._first_show:
             self._first_show = False
             # Set stylesheet and resize
-            self.setStyleSheet(_get_stylesheets())
-            self.resize(360, 200)
+            self.setStyleSheet(style.load_stylesheet())
+            self.resize(360, self.sizeHint().height())
 
         if self._start_on_show:
             self.start()
 
     def _update_progress(self):
-        for widget in self._progress_widgets:
+        for widget in self._item_widgets:
             widget.update_progress()
 
     def _on_timer(self):
@@ -331,38 +437,3 @@ def show_download_window(
     window.show()
     window.start()
     return window
-
-
-STYLE_OVERRIDES = """
-ProgressBarAYFFOIIO {
-    font-weight: bold;
-    text-align: center;
-    border-radius: 6px;
-}
-
-ProgressBarAYFFOIIO:horizontal {
-    height: 20px;
-}
-
-ProgressBarAYFFOIIO:vertical {
-    width: 20px;
-}
-
-ProgressBarAYFFOIIO::chunk {
-    border: 1px solid #373D48;
-    background: qlineargradient(
-        x1:0, y1:0,
-        x2:0, y2:1,
-        stop: 0 #3d9cc7,
-        stop: 0.1 #3a6dad,
-        stop: 0.9 #3a6dad,
-        stop:1 #101c3f);
-    border-radius: 6px;
-}
-"""
-
-
-def _get_stylesheets():
-    stylesheets = style.load_stylesheet()
-    stylesheets += STYLE_OVERRIDES
-    return stylesheets
